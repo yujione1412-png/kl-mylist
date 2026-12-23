@@ -14,7 +14,7 @@
 <title>KLマイリスト｜読んだ話数のメモ</title>
 <!--
 ═══════════════════════════════════════════════════════════════════════════
-  KLマイリスト（klmanga 用の読書メモ） v1.4.16
+  KLマイリスト（klmanga 用の読書メモ） v1.4.17
 
   気に入った作品を登録して、「何話まで読んだか」を記録する自分専用のアプリです。
   ・データは、この端末のブラウザの中だけに保存されます（サーバーには送りません）
@@ -49,6 +49,20 @@
           ・一覧に「新しい話あり：第○話」「最新話まで読了」の表示を追加
           ・サイトを開く／作品ページ／次の話は、Androidでは Chrome で開くようにした
             （アプリ内画面だとアドレスバーが無く、「KLに記録」が使えないため）
+  v1.4.17 小数第2位までの話数（例：第44.11話）に対応
+          ・第44.1話の次が第44.11話・第44.12話という作品が出てきたが、
+            読んだ話の記録が小数第1位までしか扱えず、44.11と登録
+            できなかった（共有で記録しても44.1になってしまっていた）
+          ・共有・ブックマーク・編集画面の入力を、小数第2位まで
+            そのまま記録できるようにした
+          ・一覧の＋／−ボタンは、確認済みの話リストがある作品では
+            「次に存在する話／前に存在する話」へ進む・戻るようにした
+            （44.1 →＋→ 44.11 →＋→ 44.12 のように進められる。
+             最新話まで進んだ状態で＋を押すと次の整数話になる）
+          ・あわせて、サイトが klmanga.archi から klmanga.bond へ
+            移転していたため、初期のドメインを klmanga.bond に更新
+            （archi のURLは今のところ作品ページへ転送されるため開けるが、
+             自動検出でも bond へ切り替わる）
   v1.4.16 サイトの再移転（klmanga.tips → klmanga.archi）と、アドレス変更の自動追従
           ・サイトが再び移転し、klmanga.tips の作品ページもトップへ
             飛ぶようになったため、現在のドメインを klmanga.archi に更新
@@ -414,7 +428,7 @@ textarea.f-in{ min-height:64px; resize:vertical; }
 <header>
   <div class="h-row">
     <h1><span class="logo">KL</span>マイリスト</h1>
-    <a class="h-btn" id="siteTopLink" href="https://klmanga.archi/" rel="noopener">サイトを開く</a>
+    <a class="h-btn" id="siteTopLink" href="https://klmanga.bond/" rel="noopener">サイトを開く</a>
     <button class="h-btn" id="backupBtn">設定</button>
   </div>
   <div id="summary"></div>
@@ -451,16 +465,16 @@ textarea.f-in{ min-height:64px; resize:vertical; }
 <div id="sheetBack"></div>
 <div id="sheet">
   <h2 id="sheetTitle">作品を追加</h2>
-  <p class="hint">klmanga.archi で作品のページを開いて、URLをコピーして貼ると、作品名が自動で入ります。話のページのURLを貼っても大丈夫です（作品ページに直して、話数も取り出します）。旧アドレス（klmanga.tips など）のURLを貼っても、新しいアドレスに直して登録します。</p>
+  <p class="hint">klmanga.bond で作品のページを開いて、URLをコピーして貼ると、作品名が自動で入ります。話のページのURLを貼っても大丈夫です（作品ページに直して、話数も取り出します）。旧アドレス（klmanga.archi など）のURLを貼っても、新しいアドレスに直して登録します。</p>
 
   <label class="f-label">作品ページのURL</label>
-  <input class="f-in" id="fUrl" type="url" inputmode="url" placeholder="https://klmanga.archi/manga-raw/…" autocomplete="off">
+  <input class="f-in" id="fUrl" type="url" inputmode="url" placeholder="https://klmanga.bond/manga-raw/…" autocomplete="off">
 
   <label class="f-label">作品名</label>
   <input class="f-in" id="fTitle" type="text" placeholder="作品名" autocomplete="off">
 
-  <label class="f-label">何話まで読んだか（小数OK：例 188.2）</label>
-  <input class="f-in" id="fEp" type="number" inputmode="decimal" step="0.1" min="0" placeholder="0">
+  <label class="f-label">何話まで読んだか（小数OK：例 188.2、44.11）</label>
+  <input class="f-in" id="fEp" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0">
 
   <label class="f-label">状態</label>
   <div class="status-pick" id="fStatus">
@@ -587,17 +601,17 @@ function parseChapterUrl(url){
     if (!m) return null;
     let ep = parseInt(m[2], 10);
     if (m[3]) ep += parseInt(m[3], 10) / Math.pow(10, m[3].length);
-    return { seriesUrl: u.origin + m[1], episode: Math.round(ep * 10) / 10 };
+    return { seriesUrl: u.origin + m[1], episode: Math.round(ep * 100) / 100 };
   }catch(e){ return null; }
 }
 /* サイトの現在のドメイン。
    サイトは短期間に何度も移転している（klmanga.works → klmanga.tips →
-   klmanga.archi）。旧ドメインのURLは作品ページへは届かずトップページへ
+   klmanga.archi → klmanga.bond）。旧ドメインのURLは作品ページへは届かずトップページへ
    飛ぶため、klmanga の別ドメインで書かれたURLは、現在のドメインに
    直して使う（作品名の部分や画像の場所は移転先でも同じ）。
    現在のドメインは端末に保存し、移転を検出したら書き換える。
-   保存が無いときの初期値は、2026年12月時点の klmanga.archi */
-const DEFAULT_SITE_HOST = 'klmanga.archi';
+   保存が無いときの初期値は、2026年12月時点の klmanga.bond */
+const DEFAULT_SITE_HOST = 'klmanga.bond';
 const SITE_HOST_KEY = 'kl_site_host_v1';
 let siteHostCache = '';
 function currentSiteHost(){
@@ -900,9 +914,9 @@ function render(){
       '</div>' +
       '<div class="ep-row">' +
         '<span class="ep-label">読んだ話</span>' +
-        '<button class="ep-btn" onclick="stepEp(\'' + it.id + '\',-1)" aria-label="1話もどす">−</button>' +
+        '<button class="ep-btn" onclick="stepEp(\'' + it.id + '\',-1)" aria-label="前の話に戻す">−</button>' +
         '<div class="ep-now">' + (ep > 0 ? '第 ' + fmtEp(ep) + ' 話' : 'まだ読んでいない') + (ep > 0 ? '<small> まで</small>' : '') + '</div>' +
-        '<button class="ep-btn plus" onclick="stepEp(\'' + it.id + '\',1)" aria-label="1話すすめる">＋</button>' +
+        '<button class="ep-btn plus" onclick="stepEp(\'' + it.id + '\',1)" aria-label="次の話に進める">＋</button>' +
       '</div>' +
       nextInfo +
       '<div class="card-actions">' +
@@ -914,13 +928,30 @@ function render(){
   }).join('');
 }
 
-/* 話数を ±1 する（読んだら＋を押すだけ） */
+/* 読んだ話を進める・戻す（読んだら＋を押すだけ）。
+   確認済みの話リストがある作品では、次に存在する話／前に存在する話へ
+   移動する（第44.1話 → 第44.11話 → 第44.12話 のような並びでも、
+   ＋を押すだけで正しく記録できる）。
+   最新話まで進んだ状態で＋を押したときと、話リストが無いときは、
+   今まで通り1話分進める・戻す */
 function stepEp(id, d){
   const it = items.find(x => x.id === id);
   if (!it) return;
-  let ep = (Number(it.episode) || 0) + d;
+  const cur = Number(it.episode) || 0;
+  let ep;
+  const list = (Array.isArray(it.chapters) && it.chapters.length)
+    ? it.chapters.slice().sort((a, b) => a - b) : null;
+  if (list && d > 0){
+    const next = list.find(ch => ch > cur + 1e-9);
+    ep = (next !== undefined) ? next : Math.floor(cur + 1e-9) + 1;
+  }else if (list && d < 0){
+    const prev = list.slice().reverse().find(ch => ch < cur - 1e-9);
+    ep = (prev !== undefined) ? prev : 0;
+  }else{
+    ep = cur + d;
+  }
   if (ep < 0) ep = 0;
-  it.episode = Math.round(ep * 10) / 10;
+  it.episode = Math.round(ep * 100) / 100;
   noteEpisodeExists(it, it.episode); // ＋で進めた話数は「存在する話」として覚える
   if (it.episode > 0 && it.status === 'unread') it.status = 'reading'; // 読み始めたら自動で読書中に
   it.updatedAt = Date.now();
@@ -937,7 +968,7 @@ function toggleFav(id){
    追加・編集シート
    ════════════════════════════════════════ */
 let editingId = null;
-const APP_VERSION = '1.4.16';
+const APP_VERSION = '1.4.17';
 let sheetStatus = 'reading';
 let pendingLastUrl = ''; // ブックマークレット経由で来た「最後に読んだ話のURL」（保存時に一緒に覚える）
 
@@ -982,7 +1013,7 @@ function openEdit(id){
 function saveSheet(){
   let url = $('fUrl').value.trim();
   const title = $('fTitle').value.trim();
-  let ep = Math.max(0, Math.round((parseFloat($('fEp').value) || 0) * 10) / 10);
+  let ep = Math.max(0, Math.round((parseFloat($('fEp').value) || 0) * 100) / 100);
   const memo = $('fMemo').value.trim();
   const coverInput = $('fCover').value.trim();
   let coverManual = /^https?:\/\//i.test(coverInput) ? currentSiteUrl(coverInput) : '';
